@@ -1,5 +1,5 @@
 import Icon from './Icon.jsx'
-import heroPet from '../assets/images/hero-pet.jpg'
+import heroPet from '../components/images/hero-pet.jpg'
 
 // El componente `HeroSection` es un componente funcional de React
 //  que renderiza la sección principal de la página de inicio, conocida como "hero section". 
