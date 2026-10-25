@@ -17,8 +17,11 @@ const speciesLabels = {
 // del usuario para su mascota.
 function PetDashboard({
   pet,
+  pets,
   reminders,
   hasStorageError,
+  onSelectPet,
+  onAddPet,
   onEditPet,
   onDeletePet,
   onAddReminder,
@@ -27,6 +30,11 @@ function PetDashboard({
 }) {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const pendingCount = reminders.filter((reminder) => !reminder.completed).length
+
+  function confirmDeletePet() {
+    setDeleteDialogOpen(false)
+    onDeletePet()
+  }
 
   // Renderizamos el panel de control del usuario para su mascota, que incluye la información del perfil de la mascota,
   //  un resumen de los cuidados pendientes y la agenda de cuidados. También se muestra un diálogo de confirmación
@@ -40,9 +48,28 @@ function PetDashboard({
             <h1>Hola, {pet.name} <span className="greeting-paw">🐾</span></h1>
             <p>Un lugar sencillo para tener presente su cuidado.</p>
           </div>
-          <button className="button button-outline" type="button" onClick={onEditPet}>
-            Editar perfil
-          </button>
+          <div className="workspace-actions">
+            {pets.length > 1 && (
+              <label className="pet-selector">
+                <span>Mascota activa</span>
+                <select
+                  aria-label="Seleccionar mascota"
+                  onChange={(event) => onSelectPet(event.target.value)}
+                  value={pet.id}
+                >
+                  {pets.map((item) => (
+                    <option key={item.id} value={item.id}>{item.name}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <button className="button button-outline" type="button" onClick={onAddPet}>
+              <Icon name="paw" size={17} /> Añadir mascota
+            </button>
+            <button className="button button-outline" type="button" onClick={onEditPet}>
+              Editar perfil
+            </button>
+          </div>
         </div>
 
         <div className="workspace-grid">
@@ -122,7 +149,7 @@ function PetDashboard({
         <PetDeleteDialog
           petName={pet.name}
           onCancel={() => setDeleteDialogOpen(false)}
-          onConfirm={onDeletePet}
+          onConfirm={confirmDeletePet}
         />
       )}
     </>

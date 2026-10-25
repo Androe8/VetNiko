@@ -99,7 +99,7 @@ function Header({ mode, hasPet, onOpenWorkspace, onOpenPetArea, onReturnHome }) 
               closeMenu()
               onReturnHome()
             }}>
-              {isSetup ? 'Cancelar registro' : 'Volver al inicio'}
+              {isSetup ? (hasPet ? 'Volver al perfil' : 'Cancelar registro') : 'Volver al inicio'}
             </button>
           )}
         </nav>

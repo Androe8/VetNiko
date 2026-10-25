@@ -1,14 +1,10 @@
 import { useRef, useState } from 'react'
 
-// El hook `usePetData` es un hook personalizado de React que maneja el estado de los datos de la mascota y los recordatorios,
-//  incluyendo la carga y almacenamiento en el almacenamiento local del navegador. Proporciona funciones para actualizar los datos y manejar errores de almacenamiento.
-
-//aqui almacenamiento local del navegador. Proporciona funciones para actualizar los datos y manejar errores de almacenamiento. en el local storage del navegador. 
 const STORAGE_KEY = 'vetniko:pet-data:v1'
 
 const emptyData = {
-  pet: null,
-  reminders: [],
+  pets: [],
+  selectedPetId: null,
 }
 
 function containsOnlyDigits(value) {
@@ -18,19 +14,16 @@ function containsOnlyDigits(value) {
 function isDateValue(value) {
   if (typeof value !== 'string' || value.length !== 10) return false
 
-  // Valida el formato y también que el día exista en el calendario.
   const dateParts = value.split('-')
   if (dateParts.length !== 3) return false
 
-  // Valida que el año tenga 4 dígitos, el mes y el día tengan 2 dígitos cada uno, y que todos sean números.
   const [yearText, monthText, dayText] = dateParts
   if (
     yearText.length !== 4 ||
     monthText.length !== 2 ||
-    dayText.length !== 2
+    dayText.length !== 2 ||
+    !dateParts.every(containsOnlyDigits)
   ) return false
-
-  if (![yearText, monthText, dayText].every(containsOnlyDigits)) return false
 
   const year = Number(yearText)
   const month = Number(monthText)
@@ -45,39 +38,62 @@ function isDateValue(value) {
     parsedDate.getDate() === day
 }
 
-// Valida que los datos cargados desde el almacenamiento local tengan la estructura y tipos esperados para
-//  evitar errores en la aplicación.
-function isStoredData(value) {
-  return (
-    value !== null &&
+function isPet(value) {
+  return value !== null &&
     typeof value === 'object' &&
-    (value.pet === null || (
-      typeof value.pet === 'object' &&
-      typeof value.pet.id === 'string' &&
-      typeof value.pet.name === 'string' &&
-      ['perro', 'gato', 'otro'].includes(value.pet.species) &&
-      typeof value.pet.breed === 'string' &&
-      (value.pet.birthDate === '' || isDateValue(value.pet.birthDate)) &&
-      (value.pet.weight === null || (
-        typeof value.pet.weight === 'number' &&
-        Number.isFinite(value.pet.weight)
-      ))
-    )) &&
-    Array.isArray(value.reminders) &&
-    value.reminders.every((reminder) => (
-      reminder !== null &&
-      typeof reminder === 'object' &&
-      typeof reminder.id === 'string' &&
-      typeof reminder.title === 'string' &&
-      typeof reminder.type === 'string' &&
-      isDateValue(reminder.date) &&
-      typeof reminder.completed === 'boolean'
+    typeof value.id === 'string' &&
+    typeof value.name === 'string' &&
+    ['perro', 'gato', 'otro'].includes(value.species) &&
+    typeof value.breed === 'string' &&
+    (value.birthDate === '' || isDateValue(value.birthDate)) &&
+    (value.weight === null || (
+      typeof value.weight === 'number' &&
+      Number.isFinite(value.weight)
     ))
-  )
 }
 
-// Carga los datos de la mascota y los recordatorios desde el almacenamiento local del navegador, 
-// manejando errores y devolviendo un estado inicial válido. 
+function isReminder(value) {
+  return value !== null &&
+    typeof value === 'object' &&
+    typeof value.id === 'string' &&
+    typeof value.title === 'string' &&
+    typeof value.type === 'string' &&
+    isDateValue(value.date) &&
+    typeof value.completed === 'boolean'
+}
+
+function isMultiPetData(value) {
+  return value !== null &&
+    typeof value === 'object' &&
+    Array.isArray(value.pets) &&
+    new Set(value.pets.map((pet) => pet?.id)).size === value.pets.length &&
+    value.pets.every((pet) => (
+      isPet(pet) &&
+      Array.isArray(pet.reminders) &&
+      pet.reminders.every(isReminder)
+    )) &&
+    (value.selectedPetId === null ||
+      value.pets.some((pet) => pet.id === value.selectedPetId))
+}
+
+function migrateSinglePetData(value) {
+  if (
+    value === null ||
+    typeof value !== 'object' ||
+    !(value.pet === null || isPet(value.pet)) ||
+    !Array.isArray(value.reminders) ||
+    !value.reminders.every(isReminder)
+  ) return null
+
+  const pets = value.pet
+    ? [{ ...value.pet, reminders: value.reminders }]
+    : []
+
+  return {
+    pets,
+    selectedPetId: value.pet?.id ?? null,
+  }
+}
 
 function loadData() {
   try {
@@ -85,14 +101,25 @@ function loadData() {
     if (!savedValue) return { data: emptyData, error: '' }
 
     const parsedValue = JSON.parse(savedValue)
-    if (!isStoredData(parsedValue)) {
+    if (isMultiPetData(parsedValue)) return { data: parsedValue, error: '' }
+
+    const migratedData = migrateSinglePetData(parsedValue)
+    if (!migratedData) {
       return {
         data: emptyData,
-        error: 'Los datos guardados no tienen un formato válido. Puedes crear un nuevo perfil en este dispositivo.',
+        error: 'Los datos guardados no tienen un formato válido. Puedes crear nuevos perfiles en este dispositivo.',
       }
     }
 
-    return { data: parsedValue, error: '' }
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(migratedData))
+      return { data: migratedData, error: '' }
+    } catch {
+      return {
+        data: migratedData,
+        error: 'Se cargaron tus datos anteriores, pero no fue posible actualizar su formato en este navegador.',
+      }
+    }
   } catch {
     return {
       data: emptyData,
@@ -101,8 +128,6 @@ function loadData() {
   }
 }
 
-//aqui se realiza la carga de los datos de la mascota y los recordatorios desde el almacenamiento local del navegador, 
-//  manejando errores y devolviendo un estado inicial válido. Esto asegura que la aplicación tenga datos consistentes al iniciar.
 function usePetData() {
   const [initialState] = useState(loadData)
   const [data, setData] = useState(initialState.data)
@@ -114,7 +139,6 @@ function usePetData() {
     dataRef.current = nextData
     setData(nextData)
 
-    // Guarda cada cambio al instante para conservarlo al recargar la página.
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextData))
       setStorageError('')

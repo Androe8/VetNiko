@@ -19,6 +19,8 @@ function App() {
   const [screen, setScreen] = useState('landing')
   const [petPromptOpen, setPetPromptOpen] = useState(false)
   const [workspaceTarget, setWorkspaceTarget] = useState('')
+  const [editingPetId, setEditingPetId] = useState(null)
+  const activePet = data.pets.find((pet) => pet.id === data.selectedPetId) ?? null
 
   useEffect(() => {
     if (screen !== 'workspace' || !workspaceTarget) return
@@ -27,11 +29,20 @@ function App() {
   }, [screen, workspaceTarget])
 
   function openWorkspace() {
-    setScreen(data.pet ? 'workspace' : 'setup')
+    if (data.pets.length === 0) {
+      startPetSetup()
+      return
+    }
+    setScreen('workspace')
+  }
+
+  function startPetSetup(petId = null) {
+    setEditingPetId(petId)
+    setScreen('setup')
   }
 
   function openPetArea(target) {
-    if (!data.pet) {
+    if (data.pets.length === 0) {
       setPetPromptOpen(true)
       return
     }
@@ -46,36 +57,84 @@ function App() {
   }
 
   function savePet(pet) {
-    updateData((current) => ({ ...current, pet }))
+    updateData((current) => {
+      const existingPet = current.pets.find((item) => item.id === pet.id)
+      const savedPet = { ...existingPet, ...pet, reminders: existingPet?.reminders ?? [] }
+      const pets = existingPet
+        ? current.pets.map((item) => item.id === pet.id ? savedPet : item)
+        : [...current.pets, savedPet]
+
+      return { ...current, pets, selectedPetId: pet.id }
+    })
+    setEditingPetId(null)
     setScreen('workspace')
   }
 
   function deletePet() {
-    updateData({ pet: null, reminders: [] })
-    setScreen('landing')
+    const remainingPets = data.pets.filter((pet) => pet.id !== activePet?.id)
+    updateData({
+      pets: remainingPets,
+      selectedPetId: remainingPets[0]?.id ?? null,
+    })
+    if (remainingPets.length === 0) setScreen('landing')
   }
 
   function saveReminder(reminder) {
     updateData((current) => ({
       ...current,
-      reminders: [...current.reminders, reminder],
+      pets: current.pets.map((pet) => (
+        pet.id === current.selectedPetId
+          ? { ...pet, reminders: [...pet.reminders, reminder] }
+          : pet
+      )),
     }))
   }
 
-  const headerMode = screen === 'landing'
-    ? 'landing'
-    : screen === 'setup' && !data.pet
-      ? 'setup'
-      : 'workspace'
+  function updateReminder(reminderId, update) {
+    updateData((current) => ({
+      ...current,
+      pets: current.pets.map((pet) => (
+        pet.id === current.selectedPetId
+          ? {
+              ...pet,
+              reminders: pet.reminders.map((reminder) => (
+                reminder.id === reminderId ? update(reminder) : reminder
+              )),
+            }
+          : pet
+      )),
+    }))
+  }
+
+  function deleteReminder(reminderId) {
+    updateData((current) => ({
+      ...current,
+      pets: current.pets.map((pet) => (
+        pet.id === current.selectedPetId
+          ? {
+              ...pet,
+              reminders: pet.reminders.filter((reminder) => reminder.id !== reminderId),
+            }
+          : pet
+      )),
+    }))
+  }
+
+  const headerMode = screen === 'landing' ? 'landing' : screen === 'setup' ? 'setup' : 'workspace'
+
+  function returnFromSetup() {
+    setEditingPetId(null)
+    setScreen(data.pets.length > 0 ? 'workspace' : 'landing')
+  }
 
   return (
     <>
       <Header
         mode={headerMode}
-        hasPet={Boolean(data.pet)}
+        hasPet={data.pets.length > 0}
         onOpenWorkspace={openWorkspace}
         onOpenPetArea={openPetArea}
-        onReturnHome={() => setScreen('landing')}
+        onReturnHome={returnFromSetup}
       />
       {storageError && <p className="storage-notice" role="status">{storageError}</p>}
       <main>
@@ -89,34 +148,33 @@ function App() {
         )}
         {screen === 'setup' && (
           <PetSetup
-            initialPet={data.pet}
+            initialPet={data.pets.find((pet) => pet.id === editingPetId) ?? null}
             onSave={savePet}
-            onCancel={() => setScreen(data.pet ? 'workspace' : 'landing')}
+            onCancel={() => {
+              setEditingPetId(null)
+              setScreen(data.pets.length > 0 ? 'workspace' : 'landing')
+            }}
           />
         )}
-        {screen === 'workspace' && data.pet && (
+        {screen === 'workspace' && activePet && (
           <PetDashboard
-            pet={data.pet}
-            reminders={data.reminders}
+            pet={activePet}
+            pets={data.pets}
+            reminders={activePet.reminders}
             hasStorageError={Boolean(storageError)}
-            onEditPet={() => setScreen('setup')}
+            onSelectPet={(petId) => updateData((current) => ({ ...current, selectedPetId: petId }))}
+            onAddPet={() => startPetSetup()}
+            onEditPet={() => startPetSetup(activePet.id)}
             onDeletePet={deletePet}
             onAddReminder={saveReminder}
-            onToggleReminder={(reminderId) => updateData((current) => ({
-              ...current,
-              reminders: current.reminders.map((reminder) => (
-                reminder.id === reminderId
-                  ? { ...reminder, completed: !reminder.completed }
-                  : reminder
-              )),
-            }))}
-            onDeleteReminder={(reminderId) => updateData((current) => ({
-              ...current,
-              reminders: current.reminders.filter((reminder) => reminder.id !== reminderId),
-            }))}
+            onToggleReminder={(reminderId) => updateReminder(
+              reminderId,
+              (reminder) => ({ ...reminder, completed: !reminder.completed }),
+            )}
+            onDeleteReminder={deleteReminder}
           />
         )}
-        {screen === 'workspace' && !data.pet && (
+        {screen === 'workspace' && !activePet && (
           <PetSetup onSave={savePet} onCancel={() => setScreen('landing')} />
         )}
       </main>
@@ -126,7 +184,7 @@ function App() {
           onClose={() => setPetPromptOpen(false)}
           onCreateProfile={() => {
             setPetPromptOpen(false)
-            setScreen('setup')
+            startPetSetup()
           }}
         />
       )}
