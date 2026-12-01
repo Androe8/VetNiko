@@ -2,7 +2,7 @@
 
 :root {
   font-family: 'DM Sans', sans-serif;
-  color: #183b35;
+  color: #20364d;
   background: #fffefa;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -11,11 +11,11 @@
   font-optical-sizing: auto;
   font-weight: 400;
 
-  --ink: #183b35;
+  --ink: #20364d;
   --muted: #6f817b;
-  --green: #1d6a58;
-  --green-dark: #164e43;
-  --mint: #e5f4ec;
+  --blue: #245b86;
+  --blue-dark: #1a4568;
+  --blue-light: #e8f1f8;
   --cream: #fffefa;
   --line: #e9eee9;
 }
@@ -56,8 +56,8 @@ button {
 }
 
 ::selection {
-  color: var(--green-dark);
-  background: #d9efe1;
+  color: var(--blue-dark);
+  background: #e2edf6;
 }
 
 :focus-visible {
@@ -107,12 +107,12 @@ button {
   height: 38px;
   place-items: center;
   color: white;
-  background: var(--green);
+  background: var(--blue);
   border-radius: 13px 13px 13px 5px;
 }
 
 .brand-accent {
-  color: var(--green);
+  color: var(--blue);
 }
 
 .primary-navigation {
@@ -131,7 +131,7 @@ button {
 .primary-navigation > a:not(.button):hover,
 .back-to-top:hover,
 .navigation-link:hover {
-  color: var(--green);
+  color: var(--blue);
 }
 
 .navigation-link {
@@ -153,10 +153,10 @@ button {
   gap: 12px;
   padding: 0 22px;
   color: white;
-  background: var(--green);
-  border: 1px solid var(--green);
+  background: var(--blue);
+  border: 1px solid var(--blue);
   border-radius: 8px;
-  box-shadow: 0 8px 18px rgb(29 106 88 / 13%);
+  box-shadow: 0 8px 18px rgb(36 91 134 / 13%);
   cursor: pointer;
   font-size: 13px;
   font-weight: 700;
@@ -164,8 +164,8 @@ button {
 }
 
 .button:hover {
-  background: var(--green-dark);
-  box-shadow: 0 10px 22px rgb(29 106 88 / 20%);
+  background: var(--blue-dark);
+  box-shadow: 0 10px 22px rgb(36 91 134 / 20%);
   transform: translateY(-2px);
 }
 
@@ -195,7 +195,7 @@ button {
   overflow: hidden;
   padding-top: 48px;
   background:
-    radial-gradient(ellipse at 84% 35%, rgb(221 241 227 / 64%), transparent 31%),
+    radial-gradient(ellipse at 84% 35%, rgb(224 237 246 / 72%), transparent 31%),
     var(--cream);
 }
 
@@ -216,7 +216,7 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  color: var(--green);
+  color: var(--blue);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 1.15px;
@@ -257,7 +257,7 @@ h3 {
 .hero-copy h1 span,
 .section-heading h2 span,
 .how-heading h2 span {
-  color: var(--green);
+  color: var(--blue);
 }
 
 .hero-description {
@@ -290,8 +290,8 @@ h3 {
   height: 29px;
   padding-left: 2px;
   place-items: center;
-  color: var(--green);
-  background: #e7f2e9;
+  color: var(--blue);
+  background: #e8f1f8;
   border-radius: 50%;
   font-size: 9px;
 }
@@ -395,8 +395,8 @@ h3 {
   height: 37px;
   flex: 0 0 auto;
   place-items: center;
-  color: var(--green);
-  background: #e8f5ed;
+  color: var(--blue);
+  background: #e8f1f8;
   border-radius: 10px;
 }
 
@@ -557,8 +557,8 @@ h3 {
 }
 
 .mint {
-  color: #398165;
-  background: #e5f4ec;
+  color: #245b86;
+  background: #e8f1f8;
 }
 
 .peach {
@@ -612,8 +612,8 @@ h3 {
 }
 
 .feature-mint .feature-icon {
-  color: #398165;
-  background: #e5f4ec;
+  color: #245b86;
+  background: #e8f1f8;
 }
 
 .feature-peach .feature-icon {
@@ -675,7 +675,7 @@ h3 {
 
 .how-section {
   padding-block: 84px;
-  background: #174e43;
+  background: #1a4568;
 }
 
 .how-inner {
@@ -686,7 +686,7 @@ h3 {
 }
 
 .how-heading .eyebrow {
-  color: #abd4b6;
+  color: #b8d5eb;
 }
 
 .how-heading h2 {
@@ -695,7 +695,7 @@ h3 {
 }
 
 .how-heading h2 span {
-  color: #bde0bb;
+  color: #c2dced;
 }
 
 .how-heading > p {
@@ -705,15 +705,15 @@ h3 {
 }
 
 .button-light {
-  color: var(--green-dark);
+  color: var(--blue-dark);
   background: #f8fff7;
   border-color: #f8fff7;
   box-shadow: none;
 }
 
 .button-light:hover {
-  color: var(--green-dark);
-  background: #dff1df;
+  color: var(--blue-dark);
+  background: #e2edf6;
 }
 
 .steps-list {
@@ -730,7 +730,7 @@ h3 {
 }
 
 .step-number {
-  color: #a6d2ae;
+  color: #b8d5eb;
   font-family: Manrope, sans-serif;
   font-size: 12px;
   font-weight: 700;
@@ -750,7 +750,7 @@ h3 {
 }
 
 .step-heart {
-  color: #bde0bb;
+  color: #c2dced;
 }
 
 .site-footer {
@@ -848,8 +848,8 @@ h3 {
   height: 58px;
   margin: 0 auto 19px;
   place-items: center;
-  color: var(--green);
-  background: #e5f4ec;
+  color: var(--blue);
+  background: #e8f1f8;
   border-radius: 19px 19px 19px 7px;
 }
 
@@ -1007,7 +1007,7 @@ h3 {
 
 .form-privacy svg {
   flex: 0 0 auto;
-  color: var(--green);
+  color: var(--blue);
 }
 
 .form-actions {
@@ -1079,7 +1079,7 @@ h3 {
 .pet-selector select {
   min-height: 42px;
   padding: 0 30px 0 11px;
-  color: var(--green);
+  color: var(--blue);
   background: white;
   border: 1px solid #cfdfd4;
   border-radius: 7px;
@@ -1095,7 +1095,7 @@ h3 {
 .button-outline {
   min-height: 42px;
   padding: 0 15px;
-  color: var(--green);
+  color: var(--blue);
   background: white;
   border: 1px solid #cfdfd4;
   border-radius: 7px;
@@ -1136,8 +1136,8 @@ h3 {
   width: 58px;
   height: 58px;
   place-items: center;
-  color: var(--green);
-  background: #e5f4ec;
+  color: var(--blue);
+  background: var(--blue-light);
   border-radius: 17px 17px 17px 6px;
 }
 
@@ -1201,7 +1201,7 @@ h3 {
 
 .text-button {
   padding: 5px 0 0;
-  color: var(--green);
+  color: var(--blue);
   background: transparent;
   border: 0;
   font-size: 10px;
@@ -1222,8 +1222,8 @@ h3 {
   align-items: flex-start;
   flex-direction: column;
   padding: 23px;
-  background: #eaf5eb;
-  border-color: #e1efe2;
+  background: var(--blue-light);
+  border-color: #dce9f3;
 }
 
 .care-summary-icon {
@@ -1232,7 +1232,7 @@ h3 {
   height: 39px;
   margin-bottom: 17px;
   place-items: center;
-  color: #39795f;
+  color: var(--blue);
   background: white;
   border-radius: 11px;
 }
@@ -1245,7 +1245,7 @@ h3 {
 
 .care-summary-count {
   margin-top: 2px;
-  color: #225b48;
+  color: var(--blue-dark);
   font-family: Manrope, sans-serif;
   font-size: 33px;
   line-height: 1.2;
@@ -1261,7 +1261,7 @@ h3 {
   gap: 7px;
   margin-top: auto;
   padding-top: 17px;
-  color: var(--green);
+  color: var(--blue);
   font-size: 10px;
   font-weight: 700;
 }
