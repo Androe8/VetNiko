@@ -75,6 +75,30 @@ function ComingSoonSection() {
               <span className="feature-eyebrow">Inspiración para su rutina</span>
               <h3>Juego, movimiento y compañía.</h3>
               <p>Un momento de juego al aire libre también puede ser parte de su bienestar.</p>
+              <div className="roadmap-video-details">
+                <h4>Claves para una salida segura</h4>
+                <div className="roadmap-video-points">
+                  <div>
+                    <span>01</span>
+                    <p><strong>Respeta su ritmo.</strong> Ajusta el juego a su edad y condición física.</p>
+                  </div>
+                  <div>
+                    <span>02</span>
+                    <p><strong>Haz pausas.</strong> Ten agua fresca disponible durante la actividad.</p>
+                  </div>
+                  <div>
+                    <span>03</span>
+                    <p><strong>Supervisa el entorno.</strong> Prioriza espacios seguros para jugar.</p>
+                  </div>
+                  <div>
+                    <span>04</span>
+                    <p><strong>Explora sus gustos.</strong> Alterna juegos sencillos y observa cuáles disfruta más.</p>
+                  </div>
+                </div>
+                <p className="roadmap-video-note">
+                  Si tiene una condición médica, consulta con su veterinario antes de cambiar su rutina.
+                </p>
+              </div>
               <a
                 className="roadmap-credit"
                 href="https://commons.wikimedia.org/wiki/File:Dog_park.theora.ogv"
