@@ -7,6 +7,12 @@ const landingNavigation = [
   { label: 'El desafío', href: '#desafio' },
   { label: 'Soluciones', href: '#soluciones' },
   { label: 'Cómo funciona', href: '#como-funciona' },
+  { label: 'Próximamente', href: '#proximamente' },
+]
+const workspaceNavigation = [
+  { label: 'Mi espacio', href: '#workspace', target: 'workspace' },
+  { label: 'Perfil', href: '#pet-card', target: 'pet-card' },
+  { label: 'Agenda', href: '#care-schedule', target: 'care-schedule' },
 ]
 
 // El componente `Header` es un componente funcional de React que renderiza el encabezado del sitio web.
@@ -22,15 +28,13 @@ function Header({
   const [menuOpen, setMenuOpen] = useState(false) // Estado para controlar si el menú de navegación está abierto o cerrado.
   const isLanding = mode === 'landing' // Verifica si el modo actual es "landing" para determinar qué navegación mostrar.
   const isSetup = mode === 'setup' // Verifica si el modo actual es "setup" para determinar qué navegación mostrar.
-  const navigation = isLanding // Si estamos en la página de inicio, usamos la navegación definida para el landing; si estamos en el modo de configuración, no mostramos enlaces; de lo contrario, mostramos enlaces a las secciones del espacio del usuario.
+  const isPublicLanding = isLanding && !user
+  const isAuthenticatedLanding = isLanding && Boolean(user)
+  const navigation = isPublicLanding
     ? landingNavigation
     : isSetup
       ? []
-      : [
-        { label: 'Mi espacio', href: '#workspace' },
-        { label: 'Perfil', href: '#pet-card' },
-        { label: 'Agenda', href: '#care-schedule' },
-      ] // Definimos la navegación para el espacio del usuario, que incluye enlaces a secciones específicas del espacio del usuario.
+      : workspaceNavigation
 
   // Usamos un efecto para cerrar el menú de navegación cuando se presiona la tecla "Escape". Esto mejora la accesibilidad y la experiencia del usuario al permitirle cerrar el menú rápidamente con el teclado.    
   useEffect(() => {
@@ -79,9 +83,23 @@ function Header({
           aria-label="Navegación principal"
         >
           {navigation.map((item) => (
-            <a key={item.href} href={item.href} onClick={closeMenu}>{item.label}</a>
+            isAuthenticatedLanding ? (
+              <button
+                className="navigation-link"
+                key={item.href}
+                type="button"
+                onClick={() => {
+                  closeMenu()
+                  onOpenPetArea(item.target)
+                }}
+              >
+                {item.label}
+              </button>
+            ) : (
+              <a key={item.href} href={item.href} onClick={closeMenu}>{item.label}</a>
+            )
           ))}
-          {isLanding ? (
+          {isPublicLanding ? (
             <>
               <button className="navigation-link" type="button" onClick={() => {
                 closeMenu()
@@ -102,6 +120,13 @@ function Header({
                 {hasPet ? 'Mi mascota' : 'Crear perfil'} <Icon name="arrow" size={17} />
               </button>
             </>
+          ) : isAuthenticatedLanding ? (
+            <button className="button button-small header-cta" type="button" onClick={() => {
+              closeMenu()
+              onOpenWorkspace()
+            }}>
+              {hasPet ? 'Mi mascota' : 'Crear perfil'} <Icon name="arrow" size={17} />
+            </button>
           ) : (
             <button className="button button-small header-cta" type="button" onClick={() => {
               closeMenu()

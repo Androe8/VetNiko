@@ -33,6 +33,7 @@ function ReminderList({ reminders, onToggle, onDelete }) {
               onClick={() => onToggle(reminder.id, !reminder.completed)}
             >
               <Icon name="check" size={15} />
+              <span>{reminder.completed ? 'Deshacer' : 'Completar'}</span>
             </button>
             <div className="reminder-details">
               <strong>{reminder.title}</strong>
@@ -44,9 +45,11 @@ function ReminderList({ reminders, onToggle, onDelete }) {
               className="reminder-delete"
               type="button"
               aria-label={`Eliminar recordatorio: ${reminder.title}`}
+              title="Eliminar recordatorio"
               onClick={() => onDelete(reminder.id)}
             >
               <Icon name="close" size={17} />
+              <span>Eliminar</span>
             </button>
           </li>
         )

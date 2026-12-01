@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import './App.css'
 import {
   FeaturesSection,
+  ComingSoonSection,
   Footer,
   Header,
   AuthPage,
@@ -85,6 +86,7 @@ function PublicLanding({ onRequestSignIn }) {
         <ProblemSection />
         <FeaturesSection />
         <HowItWorksSection onOpenWorkspace={onRequestSignIn} />
+        <ComingSoonSection />
       </main>
       <Footer />
     </>
@@ -109,12 +111,20 @@ function AuthenticatedApp({ user, authError, onSignOut }) {
   const [workspaceTarget, setWorkspaceTarget] = useState('')
   const [editingPetId, setEditingPetId] = useState(null)
   const [actionError, setActionError] = useState('')
+  const [actionNotice, setActionNotice] = useState('')
   const activePet = data.pets.find((pet) => pet.id === data.selectedPetId) ?? null
 
   useEffect(() => {
     if (screen !== 'workspace' || !workspaceTarget) return
     document.getElementById(workspaceTarget)?.scrollIntoView({ behavior: 'smooth' })
   }, [screen, workspaceTarget])
+
+  useEffect(() => {
+    if (!actionNotice) return undefined
+
+    const timeoutId = window.setTimeout(() => setActionNotice(''), 3000)
+    return () => window.clearTimeout(timeoutId)
+  }, [actionNotice])
 
   function openWorkspace() {
     if (data.pets.length === 0) {
@@ -146,6 +156,7 @@ function AuthenticatedApp({ user, authError, onSignOut }) {
 
   async function savePet(pet) {
     setActionError('')
+    setActionNotice('')
     try {
       await persistPet(pet)
       setEditingPetId(null)
@@ -161,6 +172,7 @@ function AuthenticatedApp({ user, authError, onSignOut }) {
     if (!activePet) return false
 
     setActionError('')
+    setActionNotice('')
     try {
       await removePet(activePet.id)
       if (data.pets.length === 1) setScreen('landing')
@@ -175,6 +187,7 @@ function AuthenticatedApp({ user, authError, onSignOut }) {
     if (!activePet) return false
 
     setActionError('')
+    setActionNotice('')
     try {
       await addReminder(activePet.id, reminder)
       return true
@@ -188,8 +201,14 @@ function AuthenticatedApp({ user, authError, onSignOut }) {
     if (!activePet) return
 
     setActionError('')
+    setActionNotice('')
     try {
       await updateReminder(activePet.id, reminderId, updates)
+      setActionNotice(
+        updates.completed
+          ? 'Cuidado marcado como completado.'
+          : 'Cuidado marcado como pendiente.',
+      )
     } catch (error) {
       setActionError(error.message)
     }
@@ -199,8 +218,10 @@ function AuthenticatedApp({ user, authError, onSignOut }) {
     if (!activePet) return
 
     setActionError('')
+    setActionNotice('')
     try {
       await deleteReminder(activePet.id, reminderId)
+      setActionNotice('Recordatorio eliminado.')
     } catch (error) {
       setActionError(error.message)
     }
@@ -247,6 +268,9 @@ function AuthenticatedApp({ user, authError, onSignOut }) {
       />
       {(authError || actionError) && (
         <p className="storage-notice" role="alert">{authError || actionError}</p>
+      )}
+      {!authError && !actionError && actionNotice && (
+        <p className="storage-notice is-success" role="status">{actionNotice}</p>
       )}
       <main>
         {screen === 'landing' && (

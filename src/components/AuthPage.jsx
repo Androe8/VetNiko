@@ -106,7 +106,12 @@ function AuthPage({ onSignIn, onCancel }) {
           aria-busy={isSigningIn}
         />
         {isSigningIn && <p role="status">Verificando tu cuenta...</p>}
-        <button className="button-quiet" type="button" onClick={onCancel} disabled={isSigningIn}>
+        <button
+          className="button-outline auth-return-button"
+          type="button"
+          onClick={onCancel}
+          disabled={isSigningIn}
+        >
           Volver a VetNiko
         </button>
       </div>

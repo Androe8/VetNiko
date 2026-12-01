@@ -132,14 +132,6 @@ function PetDashboard({
             />
           </section>
 
-          <aside className="local-data-note">
-            <Icon name="shield" size={19} />
-            <p>
-              <strong>Guardado en la base de VetNiko.</strong> Estos perfiles están vinculados a tu
-              cuenta. El respaldo local anterior se conserva, pero no se importó para evitar
-              duplicados. Aún no enviamos avisos automáticos.
-            </p>
-          </aside>
         </div>
       </section>
       { /*//Aqui se renderiza el diálogo de confirmación para eliminar el perfil de la mascota, que se muestra

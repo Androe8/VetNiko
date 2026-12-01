@@ -50,7 +50,11 @@ export async function buildApp({
     request.user = user
   })
 
-  await app.register(cors, { origin: frontendOrigin, credentials: true })
+  await app.register(cors, {
+    origin: frontendOrigin,
+    credentials: true,
+    methods: ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE'],
+  })
   await app.register(cookie)
 
   app.addHook('onRequest', async (request) => {

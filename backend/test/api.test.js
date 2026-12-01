@@ -49,6 +49,27 @@ test('health endpoint reports that persistence is not configured', async (contex
   })
 })
 
+test('CORS preflight allows reminder update and delete methods', async (context) => {
+  const origin = 'http://localhost:5173'
+  const app = await createTestApp(context, { frontendOrigin: origin })
+
+  for (const method of ['PATCH', 'DELETE']) {
+    const response = await app.inject({
+      method: 'OPTIONS',
+      url: '/api/v1/pets/pet-1/reminders/reminder-1',
+      headers: {
+        origin,
+        'access-control-request-method': method,
+        'access-control-request-headers': 'content-type',
+      },
+    })
+
+    assert.equal(response.statusCode, 204)
+    assert.equal(response.headers['access-control-allow-origin'], origin)
+    assert.match(response.headers['access-control-allow-methods'], new RegExp(method))
+  }
+})
+
 test('pet endpoint rejects invalid species before reaching persistence', async (context) => {
   const app = await createTestApp(context)
 
