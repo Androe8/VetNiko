@@ -47,6 +47,11 @@ export class MongoPetRepository {
   }
 
   async createPet(petData) {
+    if (petData.migrationKey) {
+      const existingPet = await this.pets.findOne({ migrationKey: petData.migrationKey })
+      if (existingPet) return toPetResponse(existingPet)
+    }
+
     const now = new Date()
     const document = {
       name: petData.name,
@@ -56,9 +61,18 @@ export class MongoPetRepository {
       weight: petData.weight ?? null,
       createdAt: now,
       updatedAt: now,
+      ...(petData.migrationKey ? { migrationKey: petData.migrationKey } : {}),
     }
-    const result = await this.pets.insertOne(document)
-    return toPetResponse({ ...document, _id: result.insertedId })
+
+    try {
+      const result = await this.pets.insertOne(document)
+      return toPetResponse({ ...document, _id: result.insertedId })
+    } catch (error) {
+      if (error.code !== 11000 || !petData.migrationKey) throw error
+      const existingPet = await this.pets.findOne({ migrationKey: petData.migrationKey })
+      if (!existingPet) throw error
+      return toPetResponse(existingPet)
+    }
   }
 
   async updatePet(petId, petData) {
@@ -99,18 +113,38 @@ export class MongoPetRepository {
   async createReminder(petId, reminderData) {
     const id = this.#toObjectId(petId)
     await this.#ensurePetExists(id)
+
+    if (reminderData.migrationKey) {
+      const existingReminder = await this.reminders.findOne({
+        migrationKey: reminderData.migrationKey,
+      })
+      if (existingReminder) return toReminderResponse(existingReminder)
+    }
+
     const now = new Date()
     const document = {
       petId: id,
       title: reminderData.title,
       type: reminderData.type,
       date: new Date(`${reminderData.date}T00:00:00.000Z`),
-      completed: false,
+      completed: reminderData.completed ?? false,
       createdAt: now,
       updatedAt: now,
+      ...(reminderData.migrationKey ? { migrationKey: reminderData.migrationKey } : {}),
     }
-    const result = await this.reminders.insertOne(document)
-    return toReminderResponse({ ...document, _id: result.insertedId })
+
+    try {
+      const result = await this.reminders.insertOne(document)
+      return toReminderResponse({ ...document, _id: result.insertedId })
+    } catch (error) {
+      if (error.code !== 11000 || !reminderData.migrationKey) throw error
+      const existingReminder = await this.reminders.findOne({
+        migrationKey: reminderData.migrationKey,
+        petId: id,
+      })
+      if (!existingReminder) throw error
+      return toReminderResponse(existingReminder)
+    }
   }
 
   async updateReminder(petId, reminderId, reminderData) {

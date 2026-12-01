@@ -12,25 +12,33 @@ function createId() {
 }
 
 function ReminderForm({ onAdd }) {
+  const [isSaving, setIsSaving] = useState(false)
   const [title, setTitle] = useState('')
   const [type, setType] = useState(reminderTypes[0])
   const [date, setDate] = useState(getLocalDateValue())
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
     const reminderTitle = title.trim()
     if (!reminderTitle) return
 
-    onAdd({
-      id: createId(),
-      title: reminderTitle,
-      type,
-      date,
-      completed: false,
-    })
-    setTitle('')
-    setType(reminderTypes[0])
-    setDate(getLocalDateValue())
+    setIsSaving(true)
+    try {
+      const saved = await onAdd({
+        id: createId(),
+        title: reminderTitle,
+        type,
+        date,
+        completed: false,
+      })
+      if (!saved) return
+
+      setTitle('')
+      setType(reminderTypes[0])
+      setDate(getLocalDateValue())
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   return (
@@ -62,8 +70,8 @@ function ReminderForm({ onAdd }) {
           value={date}
         />
       </label>
-      <button className="button reminder-submit" type="submit">
-        <Icon name="check" size={17} /> Agregar
+      <button className="button reminder-submit" type="submit" disabled={isSaving}>
+        <Icon name="check" size={17} /> {isSaving ? 'Guardando...' : 'Agregar'}
       </button>
     </form>
   )

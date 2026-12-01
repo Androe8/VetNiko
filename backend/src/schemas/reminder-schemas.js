@@ -20,6 +20,11 @@ const reminderProperties = {
   date: reminderDateSchema,
 }
 
+const migrationProperties = {
+  migrationKey: { type: 'string', minLength: 1, maxLength: 200 },
+  completed: { type: 'boolean' },
+}
+
 export const reminderParamsSchema = {
   type: 'object',
   required: ['petId', 'reminderId'],
@@ -43,7 +48,10 @@ export const createReminderBodySchema = {
   type: 'object',
   required: ['title', 'type', 'date'],
   additionalProperties: false,
-  properties: reminderProperties,
+  properties: {
+    ...reminderProperties,
+    ...migrationProperties,
+  },
 }
 
 export const updateReminderBodySchema = {

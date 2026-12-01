@@ -28,12 +28,23 @@ const weightSchema = {
   ],
 }
 
+const migrationKeySchema = {
+  type: 'string',
+  minLength: 1,
+  maxLength: 200,
+}
+
 const petProperties = {
   name: nameSchema,
   species: speciesSchema,
   breed: breedSchema,
   birthDate: birthDateSchema,
   weight: weightSchema,
+}
+
+const createPetProperties = {
+  ...petProperties,
+  migrationKey: migrationKeySchema,
 }
 
 export const petIdParamsSchema = {
@@ -49,7 +60,7 @@ export const createPetBodySchema = {
   type: 'object',
   required: ['name', 'species'],
   additionalProperties: false,
-  properties: petProperties,
+  properties: createPetProperties,
 }
 
 export const updatePetBodySchema = {

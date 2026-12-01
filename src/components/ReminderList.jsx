@@ -30,7 +30,7 @@ function ReminderList({ reminders, onToggle, onDelete }) {
               type="button"
               aria-label={`${reminder.completed ? 'Marcar pendiente' : 'Marcar completado'}: ${reminder.title}`}
               aria-pressed={reminder.completed}
-              onClick={() => onToggle(reminder.id)}
+              onClick={() => onToggle(reminder.id, !reminder.completed)}
             >
               <Icon name="check" size={15} />
             </button>

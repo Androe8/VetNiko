@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import './App.css'
 import {
   FeaturesSection,
@@ -10,21 +11,31 @@ import {
   PetSetup,
   ProblemSection,
 } from './components/index.js'
+import Icon from './components/Icon.jsx'
 import usePetData from './hooks/usePetData.js'
-import { useEffect, useState } from 'react'
 
 function App() {
-  const { data, updateData, storageError } = usePetData()
-  // Mantiene explícitos los tres estados principales de la aplicación.
+  const {
+    data,
+    isLoading,
+    error: loadError,
+    retry,
+    selectPet,
+    savePet: persistPet,
+    deletePet: removePet,
+    addReminder,
+    updateReminder,
+    deleteReminder,
+  } = usePetData()
   const [screen, setScreen] = useState('landing')
   const [petPromptOpen, setPetPromptOpen] = useState(false)
   const [workspaceTarget, setWorkspaceTarget] = useState('')
   const [editingPetId, setEditingPetId] = useState(null)
+  const [actionError, setActionError] = useState('')
   const activePet = data.pets.find((pet) => pet.id === data.selectedPetId) ?? null
 
   useEffect(() => {
     if (screen !== 'workspace' || !workspaceTarget) return
-
     document.getElementById(workspaceTarget)?.scrollIntoView({ behavior: 'smooth' })
   }, [screen, workspaceTarget])
 
@@ -56,76 +67,95 @@ function App() {
     setScreen('workspace')
   }
 
-  function savePet(pet) {
-    updateData((current) => {
-      const existingPet = current.pets.find((item) => item.id === pet.id)
-      const savedPet = { ...existingPet, ...pet, reminders: existingPet?.reminders ?? [] }
-      const pets = existingPet
-        ? current.pets.map((item) => item.id === pet.id ? savedPet : item)
-        : [...current.pets, savedPet]
-
-      return { ...current, pets, selectedPetId: pet.id }
-    })
-    setEditingPetId(null)
-    setScreen('workspace')
+  async function savePet(pet) {
+    setActionError('')
+    try {
+      await persistPet(pet)
+      setEditingPetId(null)
+      setScreen('workspace')
+      return true
+    } catch (error) {
+      setActionError(error.message)
+      return false
+    }
   }
 
-  function deletePet() {
-    const remainingPets = data.pets.filter((pet) => pet.id !== activePet?.id)
-    updateData({
-      pets: remainingPets,
-      selectedPetId: remainingPets[0]?.id ?? null,
-    })
-    if (remainingPets.length === 0) setScreen('landing')
+  async function deletePet() {
+    if (!activePet) return false
+
+    setActionError('')
+    try {
+      await removePet(activePet.id)
+      if (data.pets.length === 1) setScreen('landing')
+      return true
+    } catch (error) {
+      setActionError(error.message)
+      return false
+    }
   }
 
-  function saveReminder(reminder) {
-    updateData((current) => ({
-      ...current,
-      pets: current.pets.map((pet) => (
-        pet.id === current.selectedPetId
-          ? { ...pet, reminders: [...pet.reminders, reminder] }
-          : pet
-      )),
-    }))
+  async function saveReminder(reminder) {
+    if (!activePet) return false
+
+    setActionError('')
+    try {
+      await addReminder(activePet.id, reminder)
+      return true
+    } catch (error) {
+      setActionError(error.message)
+      return false
+    }
   }
 
-  function updateReminder(reminderId, update) {
-    updateData((current) => ({
-      ...current,
-      pets: current.pets.map((pet) => (
-        pet.id === current.selectedPetId
-          ? {
-              ...pet,
-              reminders: pet.reminders.map((reminder) => (
-                reminder.id === reminderId ? update(reminder) : reminder
-              )),
-            }
-          : pet
-      )),
-    }))
+  async function changeReminder(reminderId, updates) {
+    if (!activePet) return
+
+    setActionError('')
+    try {
+      await updateReminder(activePet.id, reminderId, updates)
+    } catch (error) {
+      setActionError(error.message)
+    }
   }
 
-  function deleteReminder(reminderId) {
-    updateData((current) => ({
-      ...current,
-      pets: current.pets.map((pet) => (
-        pet.id === current.selectedPetId
-          ? {
-              ...pet,
-              reminders: pet.reminders.filter((reminder) => reminder.id !== reminderId),
-            }
-          : pet
-      )),
-    }))
-  }
+  async function removeReminder(reminderId) {
+    if (!activePet) return
 
-  const headerMode = screen === 'landing' ? 'landing' : screen === 'setup' ? 'setup' : 'workspace'
+    setActionError('')
+    try {
+      await deleteReminder(activePet.id, reminderId)
+    } catch (error) {
+      setActionError(error.message)
+    }
+  }
 
   function returnFromSetup() {
     setEditingPetId(null)
     setScreen(data.pets.length > 0 ? 'workspace' : 'landing')
   }
+
+  if (isLoading || loadError) {
+    return (
+      <main className="api-connection-state page-container">
+        <div className="api-connection-card">
+          <span className="brand">
+            <span className="brand-mark"><Icon name="paw" size={24} /></span>
+            <span>Vet<span className="brand-accent">Niko</span></span>
+          </span>
+          {isLoading ? (
+            <p role="status">Conectando con VetNiko y cargando tus mascotas...</p>
+          ) : (
+            <>
+              <p role="alert">{loadError}</p>
+              <button className="button" type="button" onClick={retry}>Reintentar conexión</button>
+            </>
+          )}
+        </div>
+      </main>
+    )
+  }
+
+  const headerMode = screen === 'landing' ? 'landing' : screen === 'setup' ? 'setup' : 'workspace'
 
   return (
     <>
@@ -136,7 +166,7 @@ function App() {
         onOpenPetArea={openPetArea}
         onReturnHome={returnFromSetup}
       />
-      {storageError && <p className="storage-notice" role="status">{storageError}</p>}
+      {actionError && <p className="storage-notice" role="alert">{actionError}</p>}
       <main>
         {screen === 'landing' && (
           <>
@@ -150,10 +180,7 @@ function App() {
           <PetSetup
             initialPet={data.pets.find((pet) => pet.id === editingPetId) ?? null}
             onSave={savePet}
-            onCancel={() => {
-              setEditingPetId(null)
-              setScreen(data.pets.length > 0 ? 'workspace' : 'landing')
-            }}
+            onCancel={returnFromSetup}
           />
         )}
         {screen === 'workspace' && activePet && (
@@ -161,21 +188,16 @@ function App() {
             pet={activePet}
             pets={data.pets}
             reminders={activePet.reminders}
-            hasStorageError={Boolean(storageError)}
-            onSelectPet={(petId) => updateData((current) => ({ ...current, selectedPetId: petId }))}
+            onSelectPet={selectPet}
             onAddPet={() => startPetSetup()}
             onEditPet={() => startPetSetup(activePet.id)}
             onDeletePet={deletePet}
             onAddReminder={saveReminder}
-            onToggleReminder={(reminderId) => updateReminder(
-              reminderId,
-              (reminder) => ({ ...reminder, completed: !reminder.completed }),
+            onToggleReminder={(reminderId, completed) => (
+              changeReminder(reminderId, { completed })
             )}
-            onDeleteReminder={deleteReminder}
+            onDeleteReminder={removeReminder}
           />
-        )}
-        {screen === 'workspace' && !activePet && (
-          <PetSetup onSave={savePet} onCancel={() => setScreen('landing')} />
         )}
       </main>
       {screen === 'landing' && <Footer />}

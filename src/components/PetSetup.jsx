@@ -14,6 +14,7 @@ function createId() {
 }
 
 function PetSetup({ initialPet, onSave, onCancel }) {
+  const [isSaving, setIsSaving] = useState(false)
   const [form, setForm] = useState({
     name: initialPet?.name ?? '',
     species: initialPet?.species ?? 'perro',
@@ -28,7 +29,7 @@ function PetSetup({ initialPet, onSave, onCancel }) {
     setForm((current) => ({ ...current, [name]: value }))
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
     const petName = form.name.trim()
     if (!petName) {
@@ -38,13 +39,18 @@ function PetSetup({ initialPet, onSave, onCancel }) {
       return
     }
 
-    onSave({
-      id: initialPet?.id ?? createId(),
-      ...form,
-      name: petName,
-      breed: form.breed.trim(),
-      weight: form.weight === '' ? null : Number(form.weight),
-    })
+    setIsSaving(true)
+    try {
+      await onSave({
+        id: initialPet?.id ?? createId(),
+        ...form,
+        name: petName,
+        breed: form.breed.trim(),
+        weight: form.weight === '' ? null : Number(form.weight),
+      })
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   return (
@@ -115,13 +121,15 @@ function PetSetup({ initialPet, onSave, onCancel }) {
           </label>
           <p className="form-privacy">
             <Icon name="shield" size={17} />
-            Esta información se guarda únicamente en este navegador.
+            Esta información se guarda en la base de VetNiko.
           </p>
           <div className="form-actions">
-            <button className="button" type="submit">
-              Guardar perfil <Icon name="arrow" size={18} />
+            <button className="button" type="submit" disabled={isSaving}>
+              {isSaving ? 'Guardando...' : 'Guardar perfil'} <Icon name="arrow" size={18} />
             </button>
-            <button className="button-quiet" type="button" onClick={onCancel}>Cancelar</button>
+            <button className="button-quiet" type="button" onClick={onCancel} disabled={isSaving}>
+              Cancelar
+            </button>
           </div>
         </form>
       </div>

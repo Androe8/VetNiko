@@ -34,6 +34,14 @@ export class MongoDatabase {
     await this.#ensureCollection('pets', petsCollectionDefinition)
     await this.#ensureCollection('reminders', remindersCollectionDefinition)
     await this.#database.collection('reminders').createIndex({ petId: 1, date: 1 })
+    await this.#database.collection('pets').createIndex(
+      { migrationKey: 1 },
+      { unique: true, sparse: true },
+    )
+    await this.#database.collection('reminders').createIndex(
+      { migrationKey: 1 },
+      { unique: true, sparse: true },
+    )
   }
 
   async close() {

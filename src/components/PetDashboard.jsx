@@ -19,7 +19,6 @@ function PetDashboard({
   pet,
   pets,
   reminders,
-  hasStorageError,
   onSelectPet,
   onAddPet,
   onEditPet,
@@ -31,9 +30,9 @@ function PetDashboard({
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const pendingCount = reminders.filter((reminder) => !reminder.completed).length
 
-  function confirmDeletePet() {
-    setDeleteDialogOpen(false)
-    onDeletePet()
+  async function confirmDeletePet() {
+    const deleted = await onDeletePet()
+    if (deleted) setDeleteDialogOpen(false)
   }
 
   // Renderizamos el panel de control del usuario para su mascota, que incluye la información del perfil de la mascota,
@@ -76,9 +75,9 @@ function PetDashboard({
           <section className="pet-profile-card" id="pet-card" aria-labelledby="pet-card-title">
             <div className="pet-profile-top">
               <span className="pet-avatar"><Icon name="paw" size={31} /></span>
-              <span className={`profile-tag${hasStorageError ? ' profile-tag-warning' : ''}`}>
-                <Icon name={hasStorageError ? 'close' : 'check'} size={14} />
-                {hasStorageError ? 'Solo en esta sesión' : 'Guardado en navegador'}
+              <span className="profile-tag">
+                <Icon name="check" size={14} />
+                Guardado en Atlas
               </span>
             </div>
             <h2 id="pet-card-title">{pet.name}</h2>
@@ -136,8 +135,8 @@ function PetDashboard({
           <aside className="local-data-note">
             <Icon name="shield" size={19} />
             <p>
-              <strong>Solo en este dispositivo.</strong> Tu perfil y agenda se guardan en este navegador.
-              No hay cuenta, sincronización ni avisos automáticos todavía.
+              <strong>Guardado en la base de VetNiko.</strong> Los datos se consultan desde la API.
+              Todavía no hay cuentas de usuario ni avisos automáticos.
             </p>
           </aside>
         </div>

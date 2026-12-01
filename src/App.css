@@ -915,6 +915,32 @@ h3 {
   line-height: 1.6;
 }
 
+.api-connection-state {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+}
+
+.api-connection-card {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  max-width: 460px;
+  padding: 36px;
+  text-align: center;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 16px 48px rgb(32 54 77 / 8%);
+}
+
+.api-connection-card p {
+  margin: 0;
+  color: #64788a;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
 .setup-section {
   display: grid;
   min-height: calc(100vh - 78px);
