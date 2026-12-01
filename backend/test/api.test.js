@@ -2,9 +2,40 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { buildApp } from '../src/app.js'
 
-test('health endpoint reports that persistence is not configured', async (context) => {
-  const app = await buildApp({ logger: false })
+const testUser = {
+  id: '507f1f77bcf86cd799439011',
+  email: 'vetniko@example.com',
+  name: 'VetNiko Test',
+}
+const authenticatedHeaders = { cookie: 'vetniko_session=test-session' }
+
+function createTestAuthService() {
+  return {
+    async createGoogleNonce() {
+      return 'test-nonce'
+    },
+    async signInWithGoogle() {
+      return { user: testUser, sessionToken: 'test-session' }
+    },
+    async findUserForSession(token) {
+      return token === 'test-session' ? testUser : null
+    },
+    async signOut() {},
+  }
+}
+
+async function createTestApp(context, options = {}) {
+  const app = await buildApp({
+    logger: false,
+    authService: createTestAuthService(),
+    ...options,
+  })
   context.after(() => app.close())
+  return app
+}
+
+test('health endpoint reports that persistence is not configured', async (context) => {
+  const app = await createTestApp(context)
 
   const response = await app.inject({
     method: 'GET',
@@ -19,12 +50,12 @@ test('health endpoint reports that persistence is not configured', async (contex
 })
 
 test('pet endpoint rejects invalid species before reaching persistence', async (context) => {
-  const app = await buildApp({ logger: false })
-  context.after(() => app.close())
+  const app = await createTestApp(context)
 
   const response = await app.inject({
     method: 'POST',
     url: '/api/v1/pets',
+    headers: authenticatedHeaders,
     payload: {
       name: 'Niko',
       species: 'dragón',
@@ -36,12 +67,12 @@ test('pet endpoint rejects invalid species before reaching persistence', async (
 })
 
 test('pet endpoint rejects names containing only spaces', async (context) => {
-  const app = await buildApp({ logger: false })
-  context.after(() => app.close())
+  const app = await createTestApp(context)
 
   const response = await app.inject({
     method: 'POST',
     url: '/api/v1/pets',
+    headers: authenticatedHeaders,
     payload: {
       name: '   ',
       species: 'gato',
@@ -53,12 +84,12 @@ test('pet endpoint rejects names containing only spaces', async (context) => {
 })
 
 test('valid pet payload reports unavailable persistence explicitly', async (context) => {
-  const app = await buildApp({ logger: false })
-  context.after(() => app.close())
+  const app = await createTestApp(context)
 
   const response = await app.inject({
     method: 'POST',
     url: '/api/v1/pets',
+    headers: authenticatedHeaders,
     payload: {
       name: 'Niko',
       species: 'perro',
@@ -72,12 +103,12 @@ test('valid pet payload reports unavailable persistence explicitly', async (cont
 })
 
 test('valid reminder payload reports unavailable persistence explicitly', async (context) => {
-  const app = await buildApp({ logger: false })
-  context.after(() => app.close())
+  const app = await createTestApp(context)
 
   const response = await app.inject({
     method: 'POST',
     url: '/api/v1/pets/pet-1/reminders',
+    headers: authenticatedHeaders,
     payload: {
       title: 'Control veterinario',
       type: 'Cita veterinaria',
@@ -90,12 +121,12 @@ test('valid reminder payload reports unavailable persistence explicitly', async 
 })
 
 test('reminder endpoint rejects an impossible calendar date', async (context) => {
-  const app = await buildApp({ logger: false })
-  context.after(() => app.close())
+  const app = await createTestApp(context)
 
   const response = await app.inject({
     method: 'POST',
     url: '/api/v1/pets/pet-1/reminders',
+    headers: authenticatedHeaders,
     payload: {
       title: 'Vacuna',
       type: 'Vacuna',
@@ -105,4 +136,58 @@ test('reminder endpoint rejects an impossible calendar date', async (context) =>
 
   assert.equal(response.statusCode, 400)
   assert.equal(response.json().error.code, 'VALIDATION_ERROR')
+})
+
+test('pet endpoints require a valid authenticated session', async (context) => {
+  const app = await buildApp({ logger: false })
+  context.after(() => app.close())
+
+  const response = await app.inject({
+    method: 'GET',
+    url: '/api/v1/pets',
+  })
+
+  assert.equal(response.statusCode, 401)
+  assert.equal(response.json().error.code, 'AUTHENTICATION_REQUIRED')
+})
+
+test('Google sign-in creates an HttpOnly session cookie and logout clears it', async (context) => {
+  const app = await createTestApp(context)
+
+  const nonceResponse = await app.inject({
+    method: 'GET',
+    url: '/api/v1/auth/google/nonce',
+  })
+
+  assert.equal(nonceResponse.statusCode, 200)
+  assert.equal(nonceResponse.json().nonce, 'test-nonce')
+
+  const signInResponse = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/google',
+    payload: { credential: 'test-credential', nonce: 'test-nonce' },
+  })
+
+  assert.equal(signInResponse.statusCode, 200)
+  assert.match(signInResponse.headers['set-cookie'], /HttpOnly/i)
+  assert.equal(signInResponse.json().user.id, testUser.id)
+
+  const sessionCookie = signInResponse.headers['set-cookie'].split(';')[0]
+  const currentUserResponse = await app.inject({
+    method: 'GET',
+    url: '/api/v1/auth/me',
+    headers: { cookie: sessionCookie },
+  })
+
+  assert.equal(currentUserResponse.statusCode, 200)
+  assert.equal(currentUserResponse.json().user.email, testUser.email)
+
+  const signOutResponse = await app.inject({
+    method: 'POST',
+    url: '/api/v1/auth/logout',
+    headers: { cookie: sessionCookie },
+  })
+
+  assert.equal(signOutResponse.statusCode, 204)
+  assert.match(signOutResponse.headers['set-cookie'], /Max-Age=0/i)
 })

@@ -135,8 +135,9 @@ function PetDashboard({
           <aside className="local-data-note">
             <Icon name="shield" size={19} />
             <p>
-              <strong>Guardado en la base de VetNiko.</strong> Los datos se consultan desde la API.
-              Todavía no hay cuentas de usuario ni avisos automáticos.
+              <strong>Guardado en la base de VetNiko.</strong> Estos perfiles están vinculados a tu
+              cuenta. El respaldo local anterior se conserva, pero no se importó para evitar
+              duplicados. Aún no enviamos avisos automáticos.
             </p>
           </aside>
         </div>

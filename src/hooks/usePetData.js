@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { migrateLegacyData } from '../services/legacy-data-migration.js'
 import { petApi } from '../services/pet-api.js'
 
 const emptyData = {
@@ -25,17 +24,12 @@ function usePetData() {
 
     async function loadPetData() {
       try {
-        const migration = await migrateLegacyData()
         const pets = await petApi.listPets()
         const petsWithReminders = await Promise.all(pets.map(async (pet) => ({
           ...pet,
           reminders: await petApi.listReminders(pet.id),
         })))
-        const selectedPetId = petsWithReminders.some(
-          (pet) => pet.id === migration.selectedPetId,
-        )
-          ? migration.selectedPetId
-          : petsWithReminders[0]?.id ?? null
+        const selectedPetId = petsWithReminders[0]?.id ?? null
 
         if (isCurrent) {
           updateData({ pets: petsWithReminders, selectedPetId })

@@ -1,6 +1,8 @@
 import cors from '@fastify/cors'
+import cookie from '@fastify/cookie'
 import Fastify from 'fastify'
 import { ApiError, PersistenceNotConfiguredError } from './errors/api-error.js'
+import authRoutes from './routes/auth-routes.js'
 import petRoutes from './routes/pet-routes.js'
 import { UnconfiguredPetRepository } from './repositories/unconfigured-pet-repository.js'
 import { MongoPetRepository } from './repositories/mongo-pet-repository.js'
@@ -10,12 +12,55 @@ import { environment } from './config/environment.js'
 export async function buildApp({
   logger = true,
   petRepository = new UnconfiguredPetRepository(),
+  authService = null,
   frontendOrigin = environment.frontendOrigin,
+  secureCookies = process.env.NODE_ENV === 'production',
 } = {}) {
   const app = Fastify({ logger })
   const petService = new PetService(petRepository)
+  const authenticationService = authService ?? {
+    async createGoogleNonce() {
+      throw new ApiError(
+        503,
+        'GOOGLE_AUTH_NOT_CONFIGURED',
+        'El inicio de sesión con Google todavía no está configurado.',
+      )
+    },
+    async signInWithGoogle() {
+      throw new ApiError(
+        503,
+        'GOOGLE_AUTH_NOT_CONFIGURED',
+        'El inicio de sesión con Google todavía no está configurado.',
+      )
+    },
+    async findUserForSession() {
+      return null
+    },
+    async signOut() {},
+  }
 
-  await app.register(cors, { origin: frontendOrigin })
+  app.decorateRequest('user', null)
+  app.decorate('authenticate', async (request) => {
+    const user = await authenticationService.findUserForSession(
+      request.cookies?.vetniko_session,
+    )
+    if (!user) {
+      throw new ApiError(401, 'AUTHENTICATION_REQUIRED', 'Inicia sesión para continuar.')
+    }
+    request.user = user
+  })
+
+  await app.register(cors, { origin: frontendOrigin, credentials: true })
+  await app.register(cookie)
+
+  app.addHook('onRequest', async (request) => {
+    if (['GET', 'HEAD', 'OPTIONS'].includes(request.method)) return
+
+    const requestOrigin = request.headers.origin
+    if (requestOrigin && requestOrigin !== frontendOrigin) {
+      throw new ApiError(403, 'ORIGIN_NOT_ALLOWED', 'El origen de la solicitud no está permitido.')
+    }
+  })
 
   app.setErrorHandler((error, request, reply) => {
     if (error.validation) {
@@ -61,6 +106,12 @@ export async function buildApp({
           : 'custom',
     },
   }))
+
+  await app.register(authRoutes, {
+    prefix: '/api/v1/auth',
+    authService: authenticationService,
+    secureCookies,
+  })
 
   await app.register(petRoutes, {
     prefix: '/api/v1/pets',

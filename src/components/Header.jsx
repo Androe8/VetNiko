@@ -10,7 +10,15 @@ const landingNavigation = [
 ]
 
 // El componente `Header` es un componente funcional de React que renderiza el encabezado del sitio web.
-function Header({ mode, hasPet, onOpenWorkspace, onOpenPetArea, onReturnHome }) {
+function Header({
+  mode,
+  hasPet,
+  user,
+  onLogout,
+  onOpenWorkspace,
+  onOpenPetArea,
+  onReturnHome,
+}) {
   const [menuOpen, setMenuOpen] = useState(false) // Estado para controlar si el menú de navegación está abierto o cerrado.
   const isLanding = mode === 'landing' // Verifica si el modo actual es "landing" para determinar qué navegación mostrar.
   const isSetup = mode === 'setup' // Verifica si el modo actual es "setup" para determinar qué navegación mostrar.
@@ -100,6 +108,16 @@ function Header({ mode, hasPet, onOpenWorkspace, onOpenPetArea, onReturnHome }) 
               onReturnHome()
             }}>
               {isSetup ? (hasPet ? 'Volver al perfil' : 'Cancelar registro') : 'Volver al inicio'}
+            </button>
+          )}
+          {user && (
+            <button
+              className="navigation-link"
+              type="button"
+              title={`Sesión iniciada como ${user.email}`}
+              onClick={onLogout}
+            >
+              Cerrar sesión
             </button>
           )}
         </nav>

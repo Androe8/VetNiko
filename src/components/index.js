@@ -6,6 +6,7 @@
 export { default as FeaturesSection } from './FeaturesSection.jsx'
 export { default as Footer } from './Footer.jsx'
 export { default as Header } from './Header.jsx'
+export { default as AuthPage } from './AuthPage.jsx'
 export { default as HeroSection } from './HeroSection.jsx'
 export { default as HowItWorksSection } from './HowItWorksSection.jsx'
 export { default as PetDashboard } from './PetDashboard.jsx'

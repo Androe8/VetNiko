@@ -4,6 +4,7 @@ import {
   FeaturesSection,
   Footer,
   Header,
+  AuthPage,
   HeroSection,
   HowItWorksSection,
   PetDashboard,
@@ -12,9 +13,85 @@ import {
   ProblemSection,
 } from './components/index.js'
 import Icon from './components/Icon.jsx'
+import useAuth from './hooks/useAuth.js'
 import usePetData from './hooks/usePetData.js'
 
 function App() {
+  const auth = useAuth()
+  const [showAuthPage, setShowAuthPage] = useState(false)
+
+  if (auth.isLoading || auth.error && !auth.user) {
+    return (
+      <main className="api-connection-state page-container">
+        <div className="api-connection-card">
+          <span className="brand">
+            <span className="brand-mark"><Icon name="paw" size={24} /></span>
+            <span>Vet<span className="brand-accent">Niko</span></span>
+          </span>
+          {auth.isLoading ? (
+            <p role="status">Verificando tu sesión...</p>
+          ) : (
+            <>
+              <p role="alert">{auth.error}</p>
+              <button className="button" type="button" onClick={auth.retry}>Reintentar conexión</button>
+            </>
+          )}
+        </div>
+      </main>
+    )
+  }
+
+  if (auth.user) {
+    return (
+      <AuthenticatedApp
+        key={auth.user.id}
+        user={auth.user}
+        authError={auth.error}
+        onSignOut={auth.signOut}
+      />
+    )
+  }
+
+  if (showAuthPage) {
+    return (
+      <>
+        <Header
+          mode="setup"
+          hasPet={false}
+          onReturnHome={() => setShowAuthPage(false)}
+        />
+        <AuthPage
+          onSignIn={auth.signInWithGoogle}
+          onCancel={() => setShowAuthPage(false)}
+        />
+      </>
+    )
+  }
+
+  return <PublicLanding onRequestSignIn={() => setShowAuthPage(true)} />
+}
+
+function PublicLanding({ onRequestSignIn }) {
+  return (
+    <>
+      <Header
+        mode="landing"
+        hasPet={false}
+        onOpenWorkspace={onRequestSignIn}
+        onOpenPetArea={onRequestSignIn}
+      />
+      <main>
+        <HeroSection onOpenWorkspace={onRequestSignIn} />
+        <ProblemSection />
+        <FeaturesSection />
+        <HowItWorksSection onOpenWorkspace={onRequestSignIn} />
+      </main>
+      <Footer />
+    </>
+  )
+}
+
+function AuthenticatedApp({ user, authError, onSignOut }) {
   const {
     data,
     isLoading,
@@ -162,11 +239,15 @@ function App() {
       <Header
         mode={headerMode}
         hasPet={data.pets.length > 0}
+        user={user}
+        onLogout={onSignOut}
         onOpenWorkspace={openWorkspace}
         onOpenPetArea={openPetArea}
         onReturnHome={returnFromSetup}
       />
-      {actionError && <p className="storage-notice" role="alert">{actionError}</p>}
+      {(authError || actionError) && (
+        <p className="storage-notice" role="alert">{authError || actionError}</p>
+      )}
       <main>
         {screen === 'landing' && (
           <>

@@ -12,9 +12,11 @@
     "check": "node --check src/server.js && node --check src/app.js"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.1.5",
     "@fastify/cors": "^11.1.0",
     "dotenv": "^16.6.1",
     "fastify": "^5.6.1",
+    "google-auth-library": "^11.3.4",
     "mongodb": "^6.20.0"
   }
 }

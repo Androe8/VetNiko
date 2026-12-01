@@ -16,4 +16,6 @@ export const environment = Object.freeze({
   frontendOrigin: process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173',
   mongodbUri: process.env.MONGODB_URI ?? '',
   mongodbDatabase: process.env.MONGODB_DATABASE ?? 'vetniko_dev',
+  googleClientId: process.env.GOOGLE_CLIENT_ID ?? '',
+  initialOwnerEmail: process.env.INITIAL_OWNER_EMAIL?.trim().toLowerCase() ?? '',
 })

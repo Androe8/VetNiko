@@ -1,4 +1,12 @@
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:3000/api/v1'
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000/api/v1'
+
+export class ApiClientError extends Error {
+  constructor(message, status) {
+    super(message)
+    this.name = 'ApiClientError'
+    this.status = status
+  }
+}
 
 async function request(path, options = {}) {
   let response
@@ -6,6 +14,7 @@ async function request(path, options = {}) {
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
       ...options,
+      credentials: 'include',
       headers: {
         ...(options.body ? { 'Content-Type': 'application/json' } : {}),
         ...options.headers,
@@ -23,7 +32,10 @@ async function request(path, options = {}) {
 
   const result = await response.json()
   if (!response.ok) {
-    throw new Error(result.error?.message ?? 'La solicitud no pudo completarse.')
+    throw new ApiClientError(
+      result.error?.message ?? 'La solicitud no pudo completarse.',
+      response.status,
+    )
   }
 
   return result

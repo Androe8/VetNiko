@@ -941,6 +941,71 @@ h3 {
   line-height: 1.65;
 }
 
+.auth-page {
+  display: grid;
+  min-height: calc(100vh - 78px);
+  padding-block: 48px;
+  place-items: center;
+}
+
+.auth-card {
+  display: grid;
+  width: min(100%, 480px);
+  justify-items: center;
+  gap: 16px;
+  padding: 42px;
+  text-align: center;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 16px 48px rgb(32 54 77 / 8%);
+}
+
+.auth-icon {
+  display: grid;
+  width: 54px;
+  height: 54px;
+  place-items: center;
+  color: var(--blue);
+  background: var(--blue-light);
+  border-radius: 17px;
+}
+
+.auth-card h1 {
+  margin: 0;
+  color: var(--ink);
+  font-family: Manrope, sans-serif;
+  font-size: clamp(24px, 5vw, 32px);
+  letter-spacing: -1px;
+}
+
+.auth-card > p {
+  margin: 0;
+  color: #64788a;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.auth-card .auth-error {
+  width: 100%;
+  padding: 11px 13px;
+  color: #744d29;
+  background: #fff3dc;
+  border: 1px solid #f1d6a9;
+  border-radius: 8px;
+}
+
+.google-sign-in {
+  display: flex;
+  min-height: 44px;
+  justify-content: center;
+}
+
+.google-sign-in.is-pending {
+  pointer-events: none;
+  opacity: 0.6;
+}
+
 .setup-section {
   display: grid;
   min-height: calc(100vh - 78px);

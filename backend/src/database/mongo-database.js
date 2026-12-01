@@ -2,6 +2,9 @@ import { MongoClient } from 'mongodb'
 import {
   petsCollectionDefinition,
   remindersCollectionDefinition,
+  googleAuthChallengesCollectionDefinition,
+  sessionsCollectionDefinition,
+  usersCollectionDefinition,
 } from './collection-definitions.js'
 
 export class MongoDatabase {
@@ -33,7 +36,29 @@ export class MongoDatabase {
     await this.#client.db(this.#database.databaseName).command({ ping: 1 })
     await this.#ensureCollection('pets', petsCollectionDefinition)
     await this.#ensureCollection('reminders', remindersCollectionDefinition)
+    await this.#ensureCollection('users', usersCollectionDefinition)
+    await this.#ensureCollection('sessions', sessionsCollectionDefinition)
+    await this.#ensureCollection(
+      'googleAuthChallenges',
+      googleAuthChallengesCollectionDefinition,
+    )
+    await this.#database.collection('pets').createIndex({ ownerId: 1, createdAt: 1 })
     await this.#database.collection('reminders').createIndex({ petId: 1, date: 1 })
+    await this.#database.collection('users').createIndex({ googleId: 1 }, { unique: true })
+    await this.#database.collection('users').createIndex({ email: 1 }, { unique: true })
+    await this.#database.collection('sessions').createIndex({ tokenHash: 1 }, { unique: true })
+    await this.#database.collection('sessions').createIndex(
+      { expiresAt: 1 },
+      { expireAfterSeconds: 0 },
+    )
+    await this.#database.collection('googleAuthChallenges').createIndex(
+      { nonceHash: 1 },
+      { unique: true },
+    )
+    await this.#database.collection('googleAuthChallenges').createIndex(
+      { expiresAt: 1 },
+      { expireAfterSeconds: 0 },
+    )
     await this.#database.collection('pets').createIndex(
       { migrationKey: 1 },
       { unique: true, sparse: true },

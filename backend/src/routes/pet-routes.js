@@ -21,19 +21,24 @@ async function normalizeTextFields(request, fields) {
 }
 
 export default async function petRoutes(app, { petService }) {
-  app.get('/', async () => petService.listPets())
+  app.addHook('preHandler', app.authenticate)
+
+  app.get('/', async (request) => petService.listPets(request.user.id))
 
   app.post('/', {
     schema: { body: createPetBodySchema },
     preValidation: (request) => normalizeTextFields(request, ['name', 'breed']),
   }, async (request, reply) => {
-    const pet = await petService.createPet(request.body)
+    const pet = await petService.createPet(request.user.id, request.body)
     return reply.code(201).send(pet)
   })
 
   app.get('/:petId', {
     schema: { params: petIdParamsSchema },
-  }, async (request) => petService.findPetById(request.params.petId))
+  }, async (request) => petService.findPetById(
+    request.params.petId,
+    request.user.id,
+  ))
 
   app.patch('/:petId', {
     schema: {
@@ -41,18 +46,25 @@ export default async function petRoutes(app, { petService }) {
       body: updatePetBodySchema,
     },
     preValidation: (request) => normalizeTextFields(request, ['name', 'breed']),
-  }, async (request) => petService.updatePet(request.params.petId, request.body))
+  }, async (request) => petService.updatePet(
+    request.params.petId,
+    request.user.id,
+    request.body,
+  ))
 
   app.delete('/:petId', {
     schema: { params: petIdParamsSchema },
   }, async (request, reply) => {
-    await petService.deletePet(request.params.petId)
+    await petService.deletePet(request.params.petId, request.user.id)
     return reply.code(204).send()
   })
 
   app.get('/:petId/reminders', {
     schema: { params: petReminderParamsSchema },
-  }, async (request) => petService.listReminders(request.params.petId))
+  }, async (request) => petService.listReminders(
+    request.params.petId,
+    request.user.id,
+  ))
 
   app.post('/:petId/reminders', {
     schema: {
@@ -61,7 +73,11 @@ export default async function petRoutes(app, { petService }) {
     },
     preValidation: (request) => normalizeTextFields(request, ['title']),
   }, async (request, reply) => {
-    const reminder = await petService.createReminder(request.params.petId, request.body)
+    const reminder = await petService.createReminder(
+      request.params.petId,
+      request.user.id,
+      request.body,
+    )
     return reply.code(201).send(reminder)
   })
 
@@ -73,6 +89,7 @@ export default async function petRoutes(app, { petService }) {
     preValidation: (request) => normalizeTextFields(request, ['title']),
   }, async (request) => petService.updateReminder(
     request.params.petId,
+    request.user.id,
     request.params.reminderId,
     request.body,
   ))
@@ -80,7 +97,11 @@ export default async function petRoutes(app, { petService }) {
   app.delete('/:petId/reminders/:reminderId', {
     schema: { params: reminderParamsSchema },
   }, async (request, reply) => {
-    await petService.deleteReminder(request.params.petId, request.params.reminderId)
+    await petService.deleteReminder(
+      request.params.petId,
+      request.user.id,
+      request.params.reminderId,
+    )
     return reply.code(204).send()
   })
 }

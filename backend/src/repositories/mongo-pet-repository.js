@@ -1,5 +1,10 @@
+import { createHash } from 'node:crypto'
 import { ObjectId } from 'mongodb'
 import { ApiError } from '../errors/api-error.js'
+
+function scopedMigrationKey(scope, migrationKey) {
+  return createHash('sha256').update(`${scope}:${migrationKey}`).digest('hex')
+}
 
 function toPetResponse(document) {
   return {
@@ -35,25 +40,39 @@ export class MongoPetRepository {
     this.reminders = this.database.collection('reminders')
   }
 
-  async listPets() {
-    const documents = await this.pets.find().sort({ createdAt: 1 }).toArray()
+  async listPets(ownerId) {
+    const ownerObjectId = this.#toObjectId(ownerId, 'usuario')
+    const documents = await this.pets.find({ ownerId: ownerObjectId })
+      .sort({ createdAt: 1 })
+      .toArray()
     return documents.map(toPetResponse)
   }
 
-  async findPetById(petId) {
-    const document = await this.pets.findOne({ _id: this.#toObjectId(petId) })
+  async findPetById(petId, ownerId) {
+    const document = await this.pets.findOne({
+      _id: this.#toObjectId(petId),
+      ownerId: this.#toObjectId(ownerId, 'usuario'),
+    })
     if (!document) throw this.#petNotFound()
     return toPetResponse(document)
   }
 
-  async createPet(petData) {
+  async createPet(ownerId, petData) {
+    const ownerObjectId = this.#toObjectId(ownerId, 'usuario')
+    const migrationKey = petData.migrationKey
+      ? scopedMigrationKey(ownerObjectId.toString(), petData.migrationKey)
+      : null
     if (petData.migrationKey) {
-      const existingPet = await this.pets.findOne({ migrationKey: petData.migrationKey })
+      const existingPet = await this.pets.findOne({
+        migrationKey,
+        ownerId: ownerObjectId,
+      })
       if (existingPet) return toPetResponse(existingPet)
     }
 
     const now = new Date()
     const document = {
+      ownerId: ownerObjectId,
       name: petData.name,
       species: petData.species,
       breed: petData.breed ?? '',
@@ -61,37 +80,45 @@ export class MongoPetRepository {
       weight: petData.weight ?? null,
       createdAt: now,
       updatedAt: now,
-      ...(petData.migrationKey ? { migrationKey: petData.migrationKey } : {}),
+      ...(migrationKey ? { migrationKey } : {}),
     }
 
     try {
       const result = await this.pets.insertOne(document)
       return toPetResponse({ ...document, _id: result.insertedId })
     } catch (error) {
-      if (error.code !== 11000 || !petData.migrationKey) throw error
-      const existingPet = await this.pets.findOne({ migrationKey: petData.migrationKey })
+      if (error.code !== 11000 || !migrationKey) throw error
+      const existingPet = await this.pets.findOne({
+        migrationKey,
+        ownerId: ownerObjectId,
+      })
       if (!existingPet) throw error
       return toPetResponse(existingPet)
     }
   }
 
-  async updatePet(petId, petData) {
+  async updatePet(petId, ownerId, petData) {
     const id = this.#toObjectId(petId)
+    const ownerObjectId = this.#toObjectId(ownerId, 'usuario')
     const result = await this.pets.updateOne(
-      { _id: id },
+      { _id: id, ownerId: ownerObjectId },
       { $set: { ...petData, updatedAt: new Date() } },
     )
     if (result.matchedCount === 0) throw this.#petNotFound()
-    return this.findPetById(petId)
+    return this.findPetById(petId, ownerId)
   }
 
-  async deletePet(petId) {
+  async deletePet(petId, ownerId) {
     const id = this.#toObjectId(petId)
+    const ownerObjectId = this.#toObjectId(ownerId, 'usuario')
     const session = this.client.startSession()
 
     try {
       await session.withTransaction(async () => {
-        const result = await this.pets.deleteOne({ _id: id }, { session })
+        const result = await this.pets.deleteOne(
+          { _id: id, ownerId: ownerObjectId },
+          { session },
+        )
         if (result.deletedCount === 0) throw this.#petNotFound()
         await this.reminders.deleteMany({ petId: id }, { session })
       })
@@ -100,9 +127,8 @@ export class MongoPetRepository {
     }
   }
 
-  async listReminders(petId) {
-    const id = this.#toObjectId(petId)
-    await this.#ensurePetExists(id)
+  async listReminders(petId, ownerId) {
+    const id = await this.#ensurePetExists(petId, ownerId)
     const documents = await this.reminders
       .find({ petId: id })
       .sort({ date: 1, _id: 1 })
@@ -110,13 +136,16 @@ export class MongoPetRepository {
     return documents.map(toReminderResponse)
   }
 
-  async createReminder(petId, reminderData) {
-    const id = this.#toObjectId(petId)
-    await this.#ensurePetExists(id)
+  async createReminder(petId, ownerId, reminderData) {
+    const id = await this.#ensurePetExists(petId, ownerId)
+    const migrationKey = reminderData.migrationKey
+      ? scopedMigrationKey(`${ownerId}:${id.toString()}`, reminderData.migrationKey)
+      : null
 
     if (reminderData.migrationKey) {
       const existingReminder = await this.reminders.findOne({
-        migrationKey: reminderData.migrationKey,
+        migrationKey,
+        petId: id,
       })
       if (existingReminder) return toReminderResponse(existingReminder)
     }
@@ -130,16 +159,16 @@ export class MongoPetRepository {
       completed: reminderData.completed ?? false,
       createdAt: now,
       updatedAt: now,
-      ...(reminderData.migrationKey ? { migrationKey: reminderData.migrationKey } : {}),
+      ...(migrationKey ? { migrationKey } : {}),
     }
 
     try {
       const result = await this.reminders.insertOne(document)
       return toReminderResponse({ ...document, _id: result.insertedId })
     } catch (error) {
-      if (error.code !== 11000 || !reminderData.migrationKey) throw error
+      if (error.code !== 11000 || !migrationKey) throw error
       const existingReminder = await this.reminders.findOne({
-        migrationKey: reminderData.migrationKey,
+        migrationKey,
         petId: id,
       })
       if (!existingReminder) throw error
@@ -147,10 +176,9 @@ export class MongoPetRepository {
     }
   }
 
-  async updateReminder(petId, reminderId, reminderData) {
-    const petObjectId = this.#toObjectId(petId, 'mascota')
+  async updateReminder(petId, ownerId, reminderId, reminderData) {
+    const petObjectId = await this.#ensurePetExists(petId, ownerId)
     const reminderObjectId = this.#toObjectId(reminderId, 'recordatorio')
-    await this.#ensurePetExists(petObjectId)
 
     const updates = { ...reminderData, updatedAt: new Date() }
     if (reminderData.date) {
@@ -167,10 +195,9 @@ export class MongoPetRepository {
     return toReminderResponse(document)
   }
 
-  async deleteReminder(petId, reminderId) {
-    const petObjectId = this.#toObjectId(petId, 'mascota')
+  async deleteReminder(petId, ownerId, reminderId) {
+    const petObjectId = await this.#ensurePetExists(petId, ownerId)
     const reminderObjectId = this.#toObjectId(reminderId, 'recordatorio')
-    await this.#ensurePetExists(petObjectId)
 
     const result = await this.reminders.deleteOne({
       _id: reminderObjectId,
@@ -179,12 +206,15 @@ export class MongoPetRepository {
     if (result.deletedCount === 0) throw this.#reminderNotFound()
   }
 
-  async #ensurePetExists(petId) {
+  async #ensurePetExists(petId, ownerId) {
+    const petObjectId = this.#toObjectId(petId, 'mascota')
+    const ownerObjectId = this.#toObjectId(ownerId, 'usuario')
     const petExists = await this.pets.findOne(
-      { _id: petId },
+      { _id: petObjectId, ownerId: ownerObjectId },
       { projection: { _id: 1 } },
     )
     if (!petExists) throw this.#petNotFound()
+    return petObjectId
   }
 
   #toObjectId(value, resource = 'mascota') {

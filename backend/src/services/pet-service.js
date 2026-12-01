@@ -3,39 +3,39 @@ export class PetService {
     this.petRepository = petRepository
   }
 
-  listPets() {
-    return this.petRepository.listPets()
+  listPets(ownerId) {
+    return this.petRepository.listPets(ownerId)
   }
 
-  findPetById(petId) {
-    return this.petRepository.findPetById(petId)
+  findPetById(petId, ownerId) {
+    return this.petRepository.findPetById(petId, ownerId)
   }
 
-  createPet(petData) {
-    return this.petRepository.createPet(petData)
+  createPet(ownerId, petData) {
+    return this.petRepository.createPet(ownerId, petData)
   }
 
-  updatePet(petId, petData) {
-    return this.petRepository.updatePet(petId, petData)
+  updatePet(petId, ownerId, petData) {
+    return this.petRepository.updatePet(petId, ownerId, petData)
   }
 
-  deletePet(petId) {
-    return this.petRepository.deletePet(petId)
+  deletePet(petId, ownerId) {
+    return this.petRepository.deletePet(petId, ownerId)
   }
 
-  listReminders(petId) {
-    return this.petRepository.listReminders(petId)
+  listReminders(petId, ownerId) {
+    return this.petRepository.listReminders(petId, ownerId)
   }
 
-  createReminder(petId, reminderData) {
-    return this.petRepository.createReminder(petId, reminderData)
+  createReminder(petId, ownerId, reminderData) {
+    return this.petRepository.createReminder(petId, ownerId, reminderData)
   }
 
-  updateReminder(petId, reminderId, reminderData) {
-    return this.petRepository.updateReminder(petId, reminderId, reminderData)
+  updateReminder(petId, ownerId, reminderId, reminderData) {
+    return this.petRepository.updateReminder(petId, ownerId, reminderId, reminderData)
   }
 
-  deleteReminder(petId, reminderId) {
-    return this.petRepository.deleteReminder(petId, reminderId)
+  deleteReminder(petId, ownerId, reminderId) {
+    return this.petRepository.deleteReminder(petId, ownerId, reminderId)
   }
 }
