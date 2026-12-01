@@ -50,5 +50,8 @@ export const updateReminderBodySchema = {
   type: 'object',
   minProperties: 1,
   additionalProperties: false,
-  properties: reminderProperties,
+  properties: {
+    ...reminderProperties,
+    completed: { type: 'boolean' },
+  },
 }

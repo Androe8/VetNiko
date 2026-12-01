@@ -3,12 +3,14 @@ import Fastify from 'fastify'
 import { ApiError, PersistenceNotConfiguredError } from './errors/api-error.js'
 import petRoutes from './routes/pet-routes.js'
 import { UnconfiguredPetRepository } from './repositories/unconfigured-pet-repository.js'
+import { MongoPetRepository } from './repositories/mongo-pet-repository.js'
 import { PetService } from './services/pet-service.js'
+import { environment } from './config/environment.js'
 
 export async function buildApp({
   logger = true,
   petRepository = new UnconfiguredPetRepository(),
-  frontendOrigin = process.env.FRONTEND_ORIGIN ?? 'http://localhost:5173',
+  frontendOrigin = environment.frontendOrigin,
 } = {}) {
   const app = Fastify({ logger })
   const petService = new PetService(petRepository)
@@ -52,7 +54,11 @@ export async function buildApp({
     service: 'vetniko-api',
     persistence: {
       configured: !(petRepository instanceof UnconfiguredPetRepository),
-      provider: petRepository instanceof UnconfiguredPetRepository ? 'not-configured' : 'custom',
+      provider: petRepository instanceof UnconfiguredPetRepository
+        ? 'not-configured'
+        : petRepository instanceof MongoPetRepository
+          ? 'mongodb'
+          : 'custom',
     },
   }))
 

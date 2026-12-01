@@ -1,0 +1,52 @@
+import { MongoClient } from 'mongodb'
+import {
+  petsCollectionDefinition,
+  remindersCollectionDefinition,
+} from './collection-definitions.js'
+
+export class MongoDatabase {
+  #client
+  #database
+
+  constructor(uri, databaseName) {
+    if (!uri) {
+      throw new Error('MONGODB_URI no está configurada en backend/.env.')
+    }
+
+    this.#client = new MongoClient(uri, {
+      maxPoolSize: 10,
+      serverSelectionTimeoutMS: 5000,
+    })
+    this.#database = this.#client.db(databaseName)
+  }
+
+  get database() {
+    return this.#database
+  }
+
+  get client() {
+    return this.#client
+  }
+
+  async connect() {
+    await this.#client.connect()
+    await this.#client.db(this.#database.databaseName).command({ ping: 1 })
+    await this.#ensureCollection('pets', petsCollectionDefinition)
+    await this.#ensureCollection('reminders', remindersCollectionDefinition)
+    await this.#database.collection('reminders').createIndex({ petId: 1, date: 1 })
+  }
+
+  async close() {
+    await this.#client.close()
+  }
+
+  async #ensureCollection(name, definition) {
+    const collectionExists = await this.#database
+      .listCollections({ name }, { nameOnly: true })
+      .hasNext()
+
+    if (!collectionExists) {
+      await this.#database.createCollection(name, definition)
+    }
+  }
+}
