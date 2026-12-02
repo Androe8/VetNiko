@@ -3,7 +3,7 @@ services:
     name: vetniko-app
     runtime: node
     plan: free
-    buildCommand: yarn install --frozen-lockfile && yarn --cwd backend install --frozen-lockfile && yarn build
+    buildCommand: yarn install --frozen-lockfile --production=false && yarn --cwd backend install --frozen-lockfile --production=true && yarn build
     startCommand: yarn --cwd backend start
     healthCheckPath: /api/v1/health
     envVars:
