@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { buildApp } from './app.js'
 import { environment } from './config/environment.js'
 import { MongoDatabase } from './database/mongo-database.js'
@@ -6,6 +9,12 @@ import { AuthService } from './services/auth-service.js'
 
 let database
 let app
+const frontendRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../../dist')
+const frontendIndex = resolve(frontendRoot, 'index.html')
+
+if (process.env.NODE_ENV === 'production' && !existsSync(frontendIndex)) {
+  throw new Error('No se encontró dist/index.html. Ejecuta yarn build antes de iniciar el servicio.')
+}
 
 try {
   database = new MongoDatabase(environment.mongodbUri, environment.mongodbDatabase)
@@ -18,6 +27,7 @@ try {
       googleClientId: environment.googleClientId,
       initialOwnerEmail: environment.initialOwnerEmail,
     }),
+    frontendRoot: existsSync(frontendIndex) ? frontendRoot : null,
   })
   app.addHook('onClose', () => database.close())
   await app.listen({ host: environment.host, port: environment.port })

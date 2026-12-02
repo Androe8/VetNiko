@@ -1,5 +1,6 @@
 import cors from '@fastify/cors'
 import cookie from '@fastify/cookie'
+import fastifyStatic from '@fastify/static'
 import Fastify from 'fastify'
 import { ApiError, PersistenceNotConfiguredError } from './errors/api-error.js'
 import authRoutes from './routes/auth-routes.js'
@@ -14,6 +15,7 @@ export async function buildApp({
   petRepository = new UnconfiguredPetRepository(),
   authService = null,
   frontendOrigin = environment.frontendOrigin,
+  frontendRoot = null,
   secureCookies = process.env.NODE_ENV === 'production',
 } = {}) {
   const app = Fastify({ logger })
@@ -56,6 +58,12 @@ export async function buildApp({
     methods: ['GET', 'HEAD', 'POST', 'PATCH', 'DELETE'],
   })
   await app.register(cookie)
+  if (frontendRoot) {
+    await app.register(fastifyStatic, {
+      root: frontendRoot,
+      wildcard: false,
+    })
+  }
 
   app.addHook('onRequest', async (request) => {
     if (['GET', 'HEAD', 'OPTIONS'].includes(request.method)) return
@@ -122,12 +130,23 @@ export async function buildApp({
     petService,
   })
 
-  app.setNotFoundHandler((request, reply) => reply.code(404).send({
-    error: {
-      code: 'ROUTE_NOT_FOUND',
-      message: `No existe la ruta ${request.method} ${request.url}.`,
-    },
-  }))
+  app.setNotFoundHandler((request, reply) => {
+    if (
+      frontendRoot &&
+      request.method === 'GET' &&
+      request.headers.accept?.includes('text/html') &&
+      !request.url.startsWith('/api/')
+    ) {
+      return reply.type('text/html').sendFile('index.html')
+    }
+
+    return reply.code(404).send({
+      error: {
+        code: 'ROUTE_NOT_FOUND',
+        message: `No existe la ruta ${request.method} ${request.url}.`,
+      },
+    })
+  })
 
   return app
 }

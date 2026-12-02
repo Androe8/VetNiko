@@ -34,12 +34,13 @@ La propuesta aborda tres necesidades relacionadas con la tenencia responsable de
 
 - **Biblioteca de interfaz:** React (Meta, s. f.).
 - **Herramienta de construcción:** Vite (Vite, s. f.).
+- **Plataforma de despliegue:** Render Blueprints (Render, s. f.).
 - **Gestor de paquetes:** Yarn (Yarn, s. f.).
 - **Lenguajes y estilos:** JavaScript, HTML y CSS.
 
 ### Backend
 
-- **Entorno de ejecución:** Node.js 20 o superior (Node.js, s. f.).
+- **Entorno de ejecución:** Node.js 22.12 o superior (Node.js, s. f.).
 - **Framework para la API REST:** Fastify 5 (Fastify, s. f.).
 - **Base de datos:** MongoDB Atlas y el controlador oficial para Node.js (MongoDB, s. f.).
 - **Autenticación:** Google Identity Services y `google-auth-library` para verificar las credenciales de Google (Google, s. f.).
@@ -52,7 +53,7 @@ La propuesta aborda tres necesidades relacionadas con la tenencia responsable de
 
 ### Requisitos
 
-- Node.js 20 o superior.
+- Node.js 22.12 o superior.
 - Yarn.
 - Una base de datos MongoDB Atlas.
 - Un cliente OAuth de Google configurado para la aplicación.
@@ -125,6 +126,25 @@ yarn check  # Comprueba la sintaxis de los archivos principales
 yarn start  # Inicia la API sin el modo de desarrollo
 ```
 
+## Despliegue en Render
+
+El archivo `render.yaml` configura un servicio web de Render que construye el frontend y lo sirve desde el backend (Render, s. f.). La interfaz y la API comparten el mismo origen, por lo que las cookies de sesión no dependen de permisos de cookies entre dominios.
+
+1. Confirma los cambios en el repositorio y publícalos en la rama `main`.
+2. En Render, crea un Blueprint y conecta el repositorio. Render detectará `render.yaml` y propondrá el servicio `vetniko-app`.
+3. Configura las variables solicitadas por el Blueprint:
+   - `MONGODB_URI`: cadena de conexión de MongoDB Atlas para la base de producción.
+   - `GOOGLE_CLIENT_ID` y `VITE_GOOGLE_CLIENT_ID`: el mismo identificador del cliente OAuth de Google.
+   - `FRONTEND_ORIGIN`: el origen HTTPS asignado al servicio en Render, sin una ruta final.
+   - `INITIAL_OWNER_EMAIL`: correo inicial solo si existen mascotas antiguas sin propietario que deban vincularse.
+4. En Google Cloud Console, agrega el origen HTTPS de Render a los orígenes autorizados del cliente OAuth.
+5. En MongoDB Atlas, permite la conexión de red desde el servicio de Render y usa un usuario de base de datos con permisos limitados. No subas archivos `.env` ni pegues credenciales en el repositorio.
+6. Después del despliegue, comprueba `https://<dominio-del-servicio>/api/v1/health`.
+
+El Blueprint usa el plan gratuito de Render, que puede suspender el servicio tras un periodo sin tráfico. El servicio vuelve a iniciar con la siguiente solicitud. Para producción con disponibilidad continua, selecciona un plan acorde con los requisitos de disponibilidad y configura la lista de acceso de red de Atlas según las direcciones de salida disponibles para el servicio.
+
+`backend/.env.example` documenta la configuración local. En Render, las variables se administran desde el panel del servicio; no es necesario crear ni publicar archivos `.env`.
+
 ## Referencias
 
 Fastify. (s. f.). *Fastify documentation*. https://fastify.dev/docs/latest/
@@ -138,6 +158,8 @@ MongoDB. (s. f.). *MongoDB Node.js driver documentation*. https://www.mongodb.co
 Motdotla. (s. f.). *dotenv*. GitHub. https://github.com/motdotla/dotenv
 
 Node.js. (s. f.). *Node.js documentation*. https://nodejs.org/docs/latest/api/
+
+Render. (s. f.). *Blueprint specification*. https://render.com/docs/blueprint-spec
 
 Vite. (s. f.). *Vite documentation*. https://vite.dev/guide/
 

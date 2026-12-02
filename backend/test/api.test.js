@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
 import test from 'node:test'
 import { buildApp } from '../src/app.js'
 
@@ -47,6 +50,29 @@ test('health endpoint reports that persistence is not configured', async (contex
     configured: false,
     provider: 'not-configured',
   })
+})
+
+test('serves the SPA for frontend routes without masking API 404 responses', async (context) => {
+  const frontendRoot = await mkdtemp(path.join(os.tmpdir(), 'vetniko-frontend-'))
+  await writeFile(path.join(frontendRoot, 'index.html'), '<main>VetNiko</main>')
+  const app = await createTestApp(context, { frontendRoot })
+  context.after(() => rm(frontendRoot, { recursive: true, force: true }))
+
+  const pageResponse = await app.inject({
+    method: 'GET',
+    url: '/mascotas',
+    headers: { accept: 'text/html' },
+  })
+  assert.equal(pageResponse.statusCode, 200)
+  assert.equal(pageResponse.body, '<main>VetNiko</main>')
+
+  const apiResponse = await app.inject({
+    method: 'GET',
+    url: '/api/v1/no-existe',
+    headers: { accept: 'text/html' },
+  })
+  assert.equal(apiResponse.statusCode, 404)
+  assert.equal(apiResponse.json().error.code, 'ROUTE_NOT_FOUND')
 })
 
 test('CORS preflight allows reminder update and delete methods', async (context) => {
